@@ -109,7 +109,7 @@ int main(void)
 
 	while (1)
 	{
-		/*for (int i = 0; i < 4; i++)
+		for (int i = 0; i < 4; i++)
 		{
 			pin_write((uint32_t*)GPIOD, 12 + i, 1);
 			for (int j = 0; j < 200000; j++);
@@ -119,6 +119,6 @@ int main(void)
 		{
 			pin_write((uint32_t*)GPIOD, 12 + i, 0);
 			for (int j = 0; j < 200000; j++);
-		}*/
+		}
 	}
 }
