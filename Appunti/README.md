@@ -175,3 +175,87 @@ Ad ogni modo possiamo vedere dall'immagine che l'`EXTI` contiene diversi registr
 - `Rising trigger selection register (EXTI_RTSR)`: questo registro controlla l'edge detection, cioè manda un segnale di interrupt solo quando il segnale passa da low a high. Anche in questo caso, il numero del bit indica il numero della linea `EXTI`, ad esempio se si vuole impostare l'input del pulsante `USER` solo nel momento della pressione di esso, allora va settato il bit numero zero di questo registro, siccome sappiamo che quel pulsante è collegato al pin `GPIO A0` che comunica gli interrupt sulla linea `EXTI0`
 - `Falling trigger selection register (EXTI_FTSR)`: uguale a quello sopra ma al contrario, ovvero quando il segnale passa da high a low
 - `Pending register (EXTI_PR)`: questo registro segna che un evento da una specifica linea è accaduto, ad esempio: configuriamo il pulsate User in raise mode. Quando premiamo il pulsate, il bit numero 0 del pending register diventerà 1 (il bit è il numero zero perché comunica sulla linea `EXTI0`). Questo vuol dire che l'evento è accaduto. Tuttavia l'`EXTI` non ripulisce il bit al termine dell'operazione, ma va fatto dal programmatore, inviando in quel bit il valore 1.
+
+# GPIO
+I GPIO sono pin di un microcontrollore che possono essere usati come input o output.
+Il controllo della funzione che prende un pin è gestito da dei registri a runtime dal microcontrollore.
+
+Questo lo schema di un pin generico:\
+![](image-13.png)\
+Ogni pin può essere input o output, in caso di input l'enable line deve essere impostata ad 1, così da disattivare l'output buffer.
+
+I pin, oltre che input e output possono anche essere impostati come `analog mode` o `alternate function mode`.
+
+## Output mode
+Impostando l'enable line a 0, attiviamo l'output mode e il suo buffer, disattivando l'input buffer.
+All'interno l'output buffer è fatto così:\
+![](image-14.png)\
+Il transistor T1 (PMOS) chiude il circuito quando riceve uno zero, al contrario il transistor T2 (NMOS) chiude il circuito quando riceve un uno, per cui, essendoci un inverter all'inizio del buffer, mandando un uno si attiva il T1 che prende energia da source e la spedisce fuori, invece mandando uno zero si attiva il T2 che è attaccato al ground, quindi spedisce zero.\
+![](image-15.png)![](image-16.png)
+
+### Tipi di output
+Ci sono principalmente due modalità di output: `push-pull` e `open-drain`.
+`Push-pull` è la modalità di default dell'output mode ed è quella appena descritta sopra.
+`Open-drain` invece differisce dal push-pull togliendo il transistor PMOS (T1)
+![](image-17.png)
+In questo schema, settando l'NMOS a 1 verrà inviato il ground, disattivandolo invece il GPIO non è connesso né alla corrente né al ground, quindi il pin può assumere il valore o di LOW o di high impedance (floating).
+Praticamente può settarlo a gound ma non può mai settarlo a HIGH
+
+## Input mode
+Al contrario dell'output mode, impostando l'enable line a 1 si attiva l'input buffer e si disattiva l'output buffer.
+La struttura di un input buffer è molto simile a quella dell'output buffer, ma girata: il gate è connesso al pin e il drain è connesso al microprocessore.
+![](image-18.png)
+Allo stesso modo dell'output, nell'input il T2 si attiva quando riceve un uno, quindi quando al pin arriva uno zero, e il T1 si attiva quando riceve uno zero, quindi quando al pin arriva un uno
+
+### Tipi di input
+Ci sono generalmente tre tipi di input: `high impedance`, `pull-up` e `pull-down`.
+
+`High impedance` è quando si lascia un pin non connesso né alla corrente né al ground, lasciandolo floating (stato indeterminato) finché non modificato da un qualcosa di esterno.
+![](image-19.png)
+
+`Pull-up` imposta di default il pin ad HIGH usando un pull-up resistor:
+![](image-20.png)
+Come si vede in questa immagine è stata messa una sorgente con una resistenza che imposta ad 1 sempre il pin, a meno che non venga modificato dall'esterno.
+
+`Pull-down` funziona al contrario, usando però il ground:
+![](image-21.png)
+
+## Analog mode
+Alcuni dei pin possono essere classificati come analoghi, questo vuol dire che sono connessi a dei ADC (analog-to-digital converter) che convertono il valore analogo in un voltaggio che lo rappresenta.
+In un analog pin i pull-up/down resistors sono disattivati
+
+## Alternate function mode
+Un pin può anche essere settato per avere ulteriori funzionalità come USART, I2C, eccetera.
+
+## GPIO registers
+- `GPIO port mode register (GPIOx_MODER)`: registro utilizzato per settare la modalità di utilizzo del pin. Ogni coppia di bit controlla la modalità d'uso di un pin, ad esempio i bit 0 e 1 controllano il pin 0, i bit 2 e 3 controllano il pin 1...\
+![alt text](image-22.png)\
+Le modalità sono settate nel seguente modo:
+   - `00`: Input (reset state)
+   - `01`: General purpose output mode
+   - `10`: Alternate function mode
+   - `11`: Analog mode
+
+- `GPIO port output type register (GPIOx_OTYPER)`: serve per settare l'$i$-esimo pin in una certa modalità di output:
+   - `0`: setta l'$i$-esimo bit in push-pull
+   - `1`: setta l'$i$-esimo bit in open-drain
+![alt text](image-23.png)
+
+- `GPIO port output speed register (GPIOx_OSPEEDR)`: setta la velocità di output di un pin. Come per il mode register, ogni coppia gestisce un pin:
+   - `00`: Low speed
+   - `01`: Medium speed
+   - `10`: High speed
+   - `11`: Very high speed
+
+- `GPIO port pull-up/pull-down register (GPIOx_PUPDR)`: serve per settare il tipo di input. Ogni coppia di bit gestisce un pin con i seguenti valori:
+   - `00`: No pull-up, pull-down
+   - `01`: Pull-up
+   - `10`: Pull-down
+   - `11`: Reserved
+
+- `GPIO port input data register (GPIOx_IDR)`: serve per leggere il valore di un pin in input mode. I bit sono read only
+
+- `GPIO port output data register (GPIOx_ODR)`: serve per scrivere e leggere su un pin in output mode
+
+- `GPIO alternate function low register (GPIOx_AFRL)` e `GPIO alternate function high register (GPIOx_AFRH)`: servono per settare l'eventuale alternate function del pin.
+Per vedere tutte le funzionalità alternative di ogni pin, guardare la tabella `9 Alternate function mapping` in sezione `4 Pinouts and pin description` del datasheet del microcontrollore.
