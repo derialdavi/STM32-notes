@@ -34,11 +34,11 @@
  * the MCU with AHB1, so looking at the manual we have to find RCC
  * address and the register to enable AHB1 clock.
  */
-#define RCC_ADDR			0x40023800U
-#define RCC_AHB1ENR_OFFSET	0x30U
-#define GPIODEN_OFFSET      3U
+#define RCC_ADDR				0x40023800U
+#define RCC_AHB1ENR_OFFSET		0x30U
+#define GPIODEN_OFFSET      	3U
 
-void enable_ahb1gpioa_clock(void)
+void enable_ahb1gpio_clock(void)
 {
 	uint32_t *rcc_ahb1enr_addr = (uint32_t*)(RCC_ADDR + RCC_AHB1ENR_OFFSET);
 	*rcc_ahb1enr_addr |= (1 << GPIODEN_OFFSET);
@@ -49,27 +49,76 @@ void enable_ahb1gpioa_clock(void)
  * GPIOx_ODR. In this case we set a pin in the D port to be an output
  * pin.
  */
-#define GPIOD_ADDR				0x40020C00U
+#define GPIOA_ADDR				(uint32_t*)0x40020000
+#define GPIOA                   GPIOA_ADDR
+#define GPIOB_ADDR				(uint32_t*)0x40020400
+#define GPIOB                   GPIOB_ADDR
+#define GPIOC_ADDR				(uint32_t*)0x40020800
+#define GPIOC                   GPIOC_ADDR
+#define GPIOD_ADDR				(uint32_t*)0x40020C00
+#define GPIOD                   GPIOD_ADDR
+#define GPIOE_ADDR				(uint32_t*)0x40021000
+#define GPIOE                   GPIOE_ADDR
+#define GPIOF_ADDR				(uint32_t*)0x40021400
+#define GPIOF                   GPIOF_ADDR
+#define GPIOG_ADDR				(uint32_t*)0x40021800
+#define GPIOG                   GPIOG_ADDR
+
 #define GPIOx_MODER_OFFSET  	0x00U
 #define GPIOx_OTYPER_OFFSET 	0x04U
 #define GPIOx_OSPEEDR_OFFSET 	0x08U
 #define GPIOx_PUPDR_OFFSET		0x0CU
+#define GPIOx_IDR_OFFSET		0x10U
 #define GPIOx_ODR_OFFSET		0x14U
 
-void configure_gpiod_pin(int pin_number)
-{
-	uint8_t *gpiod_addr = (uint8_t*)GPIOD_ADDR;
-	*(volatile uint32_t*)(gpiod_addr + GPIOx_MODER_OFFSET) = (1U << (pin_number * 2));
-	for (int i = 0; i < 1000000; i++)
-		*(volatile uint32_t*)(gpiod_addr + GPIOx_ODR_OFFSET) = (1U << pin_number);
+#define INPUT					0U
+#define OUTPUT 					1U
+#define ALTERNATE_FUNCTION		2U
+#define ANALOG					3U
 
-	*(volatile uint32_t*)(gpiod_addr + GPIOx_ODR_OFFSET) = (0U << pin_number);
+void configure_gpio_pin(uint32_t *gpiop, uint8_t pin_number, uint8_t mode)
+{
+	uint8_t *gpiox_addr = (uint8_t*)gpiop;
+	*(uint32_t*)(gpiox_addr + GPIOx_MODER_OFFSET) |= (mode << (pin_number * 2));
+}
+
+void pin_write(uint32_t *gpiop, uint8_t pin_number, uint8_t value)
+{
+	uint8_t *gpiox_addr = (uint8_t*)gpiop;
+	*(uint32_t*)(gpiox_addr + GPIOx_ODR_OFFSET) = value ?
+			*(uint32_t*)(gpiox_addr + GPIOx_ODR_OFFSET) | (1U << pin_number)
+			: *(uint32_t*)(gpiox_addr + GPIOx_ODR_OFFSET) & ~(1U << pin_number);
+}
+
+uint8_t pin_read(uint32_t *gpiop, uint8_t pin_number)
+{
+	uint8_t *gpiox_addr = (uint8_t*)gpiop;
+	return *(uint32_t*)(gpiox_addr + GPIOx_IDR_OFFSET) >> pin_number;
 }
 
 int main(void)
 {
-	enable_ahb1gpioa_clock();
-	configure_gpiod_pin(15);
-    /* Loop forever */
-	for(;;);
+	enable_ahb1gpio_clock();
+
+	configure_gpio_pin(GPIOD, 12, OUTPUT);
+	configure_gpio_pin(GPIOD, 13, OUTPUT);
+	configure_gpio_pin(GPIOD, 14, OUTPUT);
+	configure_gpio_pin(GPIOD, 15, OUTPUT);
+
+	configure_gpio_pin(GPIOA, 0, INPUT);
+
+	while (1)
+	{
+		/*for (int i = 0; i < 4; i++)
+		{
+			pin_write((uint32_t*)GPIOD, 12 + i, 1);
+			for (int j = 0; j < 200000; j++);
+		}
+
+		for (int i = 0; i < 4; i++)
+		{
+			pin_write((uint32_t*)GPIOD, 12 + i, 0);
+			for (int j = 0; j < 200000; j++);
+		}*/
+	}
 }
