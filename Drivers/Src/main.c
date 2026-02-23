@@ -17,24 +17,67 @@
  */
 
 #include <stdint.h>
+#include <stddef.h>
 #include "stm32f407xx.h"
 
 #if !defined(__SOFT_FP__) && defined(__ARM_FP)
   #warning "FPU is not initialized, but the project is compiling for an FPU. Please initialize the FPU before use."
 #endif
 
-#define RCC_BASEADDR		0x40023800U
-#define RCC_AHB1ENR_OFFSET 	0x30U
-#define RCC_AHB1ENR_ADDRESS (RCC_BASEADDR + RCC_AHB1ENR_OFFSET)
+void delay(uint32_t it)
+{
+	for (uint32_t i = 0; i < it; i++);
+}
+
+typedef struct
+{
+	uint8_t counter:2;
+} c_t;
 
 int main(void)
 {
-	// enable rcc gpioa clock
-	uint32_t *rcc_ahb1enr_addres = (uint32_t*)RCC_AHB1ENR_ADDRESS;
-	*rcc_ahb1enr_addres |= (1U << 0);
+	GPIO_pin_cfg_t led_cfg = {
+		.pin_number = 12,
+		.pin_mode = OUTPUT,
+		.pin_out_type = PUSHPULL,
+		.pin_speed = LOW,
+		.pin_pupd_cfg = NOPUPD,
+	};
 
-	// modify GPIO pins with structures
-	GPIOA->MODER |= 1;
+	GPIO_pin_cfg_t btn_cfg = {
+		.pin_number = 0,
+		.pin_mode = INPUT,
+		.pin_speed = HIGH,
+		.pin_pupd_cfg = NOPUPD,
+	};
+
+	GPIO_pclk_en(GPIOA);
+	GPIO_pclk_en(GPIOD);
+
+	GPIO_init(GPIOA, &btn_cfg);
+	for (int i = 0; i < 4; i++)
+	{
+		led_cfg.pin_number = 12+i;
+		GPIO_init(GPIOD, &led_cfg);
+	}
+
+	c_t counter = { 0 };
+	while (1)
+	{
+		if (GPIO_read_pin(GPIOA, 0))
+		{
+			delay(250000);
+			GPIO_write_pin(GPIOD, 12 + counter.counter, 1);
+			if (counter.counter == 0)
+				GPIO_write_pin(GPIOD, 15, 0);
+			else
+				GPIO_write_pin(GPIOD, 12 + counter.counter - 1, 0);
+			counter.counter++;
+		}
+	}
+
+	GPIO_pclk_di(GPIOD);
+	GPIO_pclk_di(GPIOA);
 
     /* Loop forever */
 	for(;;);
