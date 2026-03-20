@@ -259,3 +259,20 @@ Le modalità sono settate nel seguente modo:
 
 - `GPIO alternate function low register (GPIOx_AFRL)` e `GPIO alternate function high register (GPIOx_AFRH)`: servono per settare l'eventuale alternate function del pin.
 Per vedere tutte le funzionalità alternative di ogni pin, guardare la tabella `9 Alternate function mapping` in sezione `4 Pinouts and pin description` del datasheet del microcontrollore.
+
+## GPIO Interrupt/Events
+I pin GPIO possono scatenare degli interrupt o degli events.
+La differenza fondamentale è che un interrupt cambia il flusso di esecuzione di un processo, mentre un event può "svegliare" il processo e farlo continuare da dove era rimasto.
+
+Per gestire gli interrupt ed events è necessario configurare almeno due periferiche, `EXTI` e `SYSCFG`. L'`EXTI` è un componente che, collegato all'`NVIC`, gestisce gli interrupt ed event che arrivano da pin GPIO, senza però sapere da quale porta:
+![alt text](image-24.png)\
+dove i pin sono collegati in questo modo
+![alt text](image-25.png)\
+Per specificare la porta GPIO abbiamo bisogno del `SYSCFG`.
+`SYSCFG` quattro registri `EXTICRx` che vanno utilizzati in base a quale porta e pin si vuole utilizzare:
+![alt text](image-26.png)\
+Ogniuno di questi registri può essere configurato per "ascoltare" un interrupt/event per tutte le porte per degli specifici pin.
+Ad esempio se voglio abilitare l'interrupt del pin 5 della porta B, devo andare ad attivare il, sapendo che ogni `EXTICRx` può configurare 4 pin per ogni porta, devo andare a configurare il registro `EXTICR2` e attivare il secondo bit.
+Invece per il pin 14 della porta E dovrò configurare il registro `EXTICR4` attivando il bit 5.
+
+Inoltre, va anche configurato l'IRQ per la linea, basandosi sulla tabella 62 del reference manual.

@@ -36,7 +36,37 @@
 #define GPIOI_BASEADDR			(AHB1_BASEADDR + 0X2000U)
 
 #define RCC_BASEADDR			(AHB1_BASEADDR + 0x3800U)
+
+#define EXTI_BASEADDR			(APB2_BASEADDR + 0x3C00U)
+#define SYSCFG_BASEADDR			(APB2_BASEADDR + 0x3800U)
 /******************************************************/
+
+
+/******************* NVIC PROCESSOR REGISTER *******************/
+#define NVIC_ISER0 				((volatile uint32_t*)0xE000E100U)
+#define NVIC_ISER1 				((volatile uint32_t*)0xE000E104U)
+#define NVIC_ISER2 				((volatile uint32_t*)0xE000E108U)
+#define NVIC_ISER3 				((volatile uint32_t*)0xE000E10CU)
+
+#define NVIC_ICER0				((volatile uint32_t*)0xE000E180U)
+#define NVIC_ICER1				((volatile uint32_t*)0xE000E184U)
+#define NVIC_ICER2				((volatile uint32_t*)0xE000E188U)
+#define NVIC_ICER3				((volatile uint32_t*)0xE000E18CU)
+
+#define NVIC_IPR_BASEADDR		((volatile uint32_t*)0xE000E400U)
+
+#define NO_PR_BITS_IMPLEMENTED	4
+
+#define IRQ_NO_EXTI0			6
+#define IRQ_NO_EXTI1			7
+#define IRQ_NO_EXTI2			8
+#define IRQ_NO_EXTI3			9
+#define IRQ_NO_EXTI4			10
+#define IRQ_NO_EXTI9_5			23
+#define IRQ_NO_EXTI15_10		40
+/***************************************************************/
+
+
 
 /****** PERIPHERAL REGISTER STRUCTURE DEFINITIONS *****/
 typedef struct
@@ -60,6 +90,8 @@ typedef struct
 #define GPIOG 					((GPIO_regs_t*)GPIOG_BASEADDR)
 #define GPIOH 					((GPIO_regs_t*)GPIOH_BASEADDR)
 #define GPIOI 					((GPIO_regs_t*)GPIOI_BASEADDR)
+
+
 
 typedef struct
 {
@@ -95,6 +127,31 @@ typedef struct
 	volatile uint32_t PLLI2SCFGR;
 } RCC_regs_t;
 #define RCC						((RCC_regs_t*)RCC_BASEADDR)
+
+
+
+typedef struct
+{
+	volatile uint32_t IMR;
+	volatile uint32_t EMR;
+	volatile uint32_t RTSR;
+	volatile uint32_t FTSR;
+	volatile uint32_t SWIER;
+	volatile uint32_t PR;
+} EXTI_regs_t;
+#define EXTI 					((EXTI_regs_t*)EXTI_BASEADDR)
+
+
+
+typedef struct
+{
+	volatile uint32_t MEMRMP;
+	volatile uint32_t PMC;
+	volatile uint32_t EXTICR[4];
+	volatile uint32_t CMPCR;
+} SYSCFG_regs_t;
+#define SYSCFG 					((SYSCFG_regs_t*)SYSCFG_BASEADDR)
+
 /******************************************************/
 
 /*************** UTILITIES ***************/

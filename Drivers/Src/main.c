@@ -24,6 +24,11 @@
   #warning "FPU is not initialized, but the project is compiling for an FPU. Please initialize the FPU before use."
 #endif
 
+void SYSCFG_pclk_en()
+{
+	RCC->APB2ENR |= (1u << 14);
+}
+
 void delay(uint32_t it)
 {
 	for (uint32_t i = 0; i < it; i++);
@@ -33,9 +38,18 @@ typedef struct
 {
 	uint8_t counter:2;
 } c_t;
+c_t counter;
+
+void EXTI0_IRQHandler(void)
+{
+	GPIO_IRQHandling(0);
+	GPIO_toggle_pin(GPIOD, 12 + counter.counter);
+	counter.counter++;
+}
 
 int main(void)
 {
+	// pin configurations
 	GPIO_pin_cfg_t led_cfg = {
 		.pin_number = 12,
 		.pin_mode = OUTPUT,
@@ -46,14 +60,17 @@ int main(void)
 
 	GPIO_pin_cfg_t btn_cfg = {
 		.pin_number = 0,
-		.pin_mode = INPUT,
+		.pin_mode = RAISING_EDGE,
 		.pin_speed = HIGH,
 		.pin_pupd_cfg = NOPUPD,
 	};
 
+	// peripheral clocks
 	GPIO_pclk_en(GPIOA);
 	GPIO_pclk_en(GPIOD);
+	SYSCFG_pclk_en();
 
+	// peripheral init
 	GPIO_init(GPIOA, &btn_cfg);
 	for (int i = 0; i < 4; i++)
 	{
@@ -61,10 +78,13 @@ int main(void)
 		GPIO_init(GPIOD, &led_cfg);
 	}
 
-	c_t counter = { 0 };
+	// IRQ configuration
+	//GPIO_IRQPriorityConfig(IRQ_NO_EXTI0, 15);     // optional
+	GPIO_IRQInterruptConfig(IRQ_NO_EXTI0, ENABLE);
+
 	while (1)
 	{
-		if (GPIO_read_pin(GPIOA, 0))
+		/*if (GPIO_read_pin(GPIOA, 0))
 		{
 			delay(250000);
 			GPIO_write_pin(GPIOD, 12 + counter.counter, 1);
@@ -73,12 +93,6 @@ int main(void)
 			else
 				GPIO_write_pin(GPIOD, 12 + counter.counter - 1, 0);
 			counter.counter++;
-		}
+		}*/
 	}
-
-	GPIO_pclk_di(GPIOD);
-	GPIO_pclk_di(GPIOA);
-
-    /* Loop forever */
-	for(;;);
 }
